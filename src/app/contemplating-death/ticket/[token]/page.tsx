@@ -45,6 +45,13 @@ export default async function TicketPage({
           </p>
         ) : (
           <>
+            <p className="cd-banner" data-tone="success">
+              <strong>Thank you for registering.</strong>{" "}
+              {registration.ticket_emailed_at
+                ? "A confirmation has also been emailed to you."
+                : "Your confirmation email is being prepared. If you do not receive it, please contact the organizers."}{" "}
+              For your records, see below.
+            </p>
             <p>Show this QR code at the door. It admits one person.</p>
             <div
               className="cd-qr"
