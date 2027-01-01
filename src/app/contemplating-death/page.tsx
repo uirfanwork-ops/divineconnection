@@ -11,6 +11,7 @@ import {
   ScrubHeading,
 } from "@/components/contemplating-death/motion-kit";
 import { RegistrationForm } from "@/components/contemplating-death/registration-form";
+import { getCdPaymentProvider, paypalConfigured } from "@/lib/contemplating-death/paypal";
 import { Schedule } from "@/components/contemplating-death/schedule";
 import { SiteHeader } from "@/components/contemplating-death/site-header";
 import {
@@ -22,7 +23,8 @@ import { cdEvent } from "../../../content/contemplating-death";
 export const dynamic = "force-dynamic";
 
 export default function ContemplatingDeathPage() {
-  const registrationOpen = isCdRegistrationOpen();
+  const provider = getCdPaymentProvider();
+  const registrationOpen = isCdRegistrationOpen() && (provider !== "paypal" || paypalConfigured());
 
   return (
     <MotionRoot>
@@ -163,7 +165,7 @@ export default function ContemplatingDeathPage() {
               </div>
               <ol className="steps">
                 <li>Fill in the attendee details</li>
-                <li>Pay on Stripe’s secure checkout</li>
+                <li>Pay on {provider === "paypal" ? "PayPal’s" : "Stripe’s"} secure checkout</li>
                 <li>Get your QR ticket by email</li>
               </ol>
               <p className="registration-contact">
@@ -176,7 +178,7 @@ export default function ContemplatingDeathPage() {
             </Reveal>
             <Reveal className="registration-panel" delay={0.12} y={40}>
               <h3>Attendee details</h3>
-              <RegistrationForm open={registrationOpen} />
+              <RegistrationForm open={registrationOpen} provider={provider} />
             </Reveal>
           </div>
         </section>

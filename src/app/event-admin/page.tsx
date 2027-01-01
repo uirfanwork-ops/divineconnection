@@ -55,6 +55,7 @@ function detailRows(row: CdRegistration): [string, string][] {
     ["Phone", row.phone ?? ""],
     ["Ticket code", row.ticket_code],
     ["Status", row.status],
+    ["Payment provider", row.payment_provider ?? "stripe"],
     ["Amount", formatCents(row.amount_cents, row.currency)],
     ["Registered", formatTime(row.created_at)],
     ["Paid", formatTime(row.paid_at)],

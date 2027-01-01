@@ -17,6 +17,10 @@ export interface CdRegistration {
   status: CdStatus;
   amount_cents: number;
   currency: string;
+  payment_provider?: "stripe" | "paypal";
+  paypal_order_id?: string | null;
+  paypal_capture_id?: string | null;
+  paypal_return_hash?: string | null;
   stripe_session_id: string | null;
   stripe_payment_intent_id: string | null;
   paid_at: string | null;

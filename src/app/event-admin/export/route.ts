@@ -32,6 +32,7 @@ export async function GET() {
     "email",
     "phone",
     "status",
+     "payment_provider",
     "ticket_code",
     "amount_cents",
     "paid_at",

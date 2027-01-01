@@ -31,7 +31,7 @@ function YesNo({
   );
 }
 
-export function RegistrationForm({ open }: { open: boolean }) {
+export function RegistrationForm({ open, provider = "stripe" }: { open: boolean; provider?: "stripe" | "paypal" }) {
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>(
@@ -42,9 +42,11 @@ export function RegistrationForm({ open }: { open: boolean }) {
 
   useEffect(() => {
     if (!open) return;
-    if (
-      new URLSearchParams(window.location.search).get("payment") === "cancelled"
-    ) {
+    const payment = new URLSearchParams(window.location.search).get("payment");
+    if (payment === "processing" || payment === "unconfirmed") {
+      setStatus({ tone: "note", text: "We could not confirm your payment yet. If you paid, please wait for your ticket email or contact the organizers. Do not submit a second payment until your first has been checked." });
+    }
+    if (payment === "cancelled") {
       setStatus({
         tone: "note",
         text: "Your payment was not completed, so no ticket was issued. You can register again whenever you are ready.",
@@ -226,7 +228,7 @@ export function RegistrationForm({ open }: { open: boolean }) {
                 strokeWidth="1.3"
               />
             </svg>
-            You’ll complete payment on Stripe’s secure checkout.
+            You’ll complete payment on {provider === "paypal" ? "PayPal’s" : "Stripe’s"} secure checkout.
           </p>
           <button className="button button-dark pay-button" type="submit">
             {pending ? "Opening secure checkout…" : "Continue to payment"}
