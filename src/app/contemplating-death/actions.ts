@@ -19,6 +19,7 @@ import {
   generateTicketToken,
 } from "@/lib/contemplating-death/tickets";
 import { cdEvent } from "../../../content/contemplating-death";
+import { createPayPalOrder, getCdPaymentProvider, paypalConfigured, paypalReturnState } from "@/lib/contemplating-death/paypal";
 
 export interface CheckoutResult {
   ok: boolean;
@@ -110,8 +111,10 @@ export async function startCheckout(input: unknown): Promise<CheckoutResult> {
     };
   }
 
-  if (!isStripeConfigured()) {
-    console.error("Contemplating Death checkout: STRIPE_SECRET_KEY is not set");
+  const provider = getCdPaymentProvider();
+  const paypalState = provider === "paypal" ? paypalReturnState() : null;
+  if (provider === "paypal" ? !paypalConfigured() : !isStripeConfigured()) {
+    console.error("Contemplating Death checkout: payment provider is not configured");
     return {
       ok: false,
       error: `Online payment is not available right now. ${CONTACT}`,
@@ -119,6 +122,10 @@ export async function startCheckout(input: unknown): Promise<CheckoutResult> {
   }
 
   const data = parsed.data;
+  const canary = process.env.CD_PAYPAL_CANARY_EMAIL?.trim().toLowerCase();
+  if (provider === "paypal" && canary && data.email !== canary) {
+    return { ok: false, error: "Online payment is undergoing maintenance. Please try again shortly. " + CONTACT };
+  }
 
   try {
     const db = cdDb();
@@ -154,6 +161,7 @@ export async function startCheckout(input: unknown): Promise<CheckoutResult> {
         currency: cdEvent.currency,
         ticket_token: generateTicketToken(),
         ticket_code: generateTicketCode(),
+        ...(paypalState ? { payment_provider: "paypal", paypal_return_hash: paypalState.hash } : {}),
       })
       .select("id")
       .single();
@@ -163,6 +171,10 @@ export async function startCheckout(input: unknown): Promise<CheckoutResult> {
     }
 
     const registrationId = inserted.id as string;
+    if (paypalState) {
+      const url = await createPayPalOrder(registrationId, paypalState.state);
+      return { ok: true, url };
+    }
     const baseUrl = getCdBaseUrl();
     const priceId = process.env.CD_STRIPE_PRICE_ID;
 
