@@ -122,6 +122,10 @@ export async function startCheckout(input: unknown): Promise<CheckoutResult> {
   }
 
   const data = parsed.data;
+  const canary = process.env.CD_PAYPAL_CANARY_EMAIL?.trim().toLowerCase();
+  if (provider === "paypal" && canary && data.email !== canary) {
+    return { ok: false, error: "Online payment is undergoing maintenance. Please try again shortly. " + CONTACT };
+  }
 
   try {
     const db = cdDb();

@@ -124,6 +124,14 @@ export async function createPayPalOrder(registrationId: string, state: string) {
     } } },
   }, operationId(registrationId, "create"));
   if (!order.id || !ORDER_ID.test(order.id)) throw new Error("PayPal returned an invalid order");
+  // Validate the recipient and exact amount BEFORE redirecting a buyer, not only at capture.
+  const created = await request<Order>("/v2/checkout/orders/" + order.id);
+  const unit = created.purchase_units?.[0];
+  if (created.id !== order.id || created.purchase_units?.length !== 1 || !unit ||
+      unit.custom_id !== registrationId || unit.reference_id !== registrationId ||
+      unit.payee?.merchant_id !== c.merchantId || cents(unit.amount) !== cdEvent.priceCents) {
+    throw new Error("PayPal created order failed merchant or amount validation");
+  }
   const link = order.links?.find(l => l.rel === "payer-action" || l.rel === "approve")?.href;
   if (!link) throw new Error("PayPal returned no checkout URL");
   const url = new URL(link);
